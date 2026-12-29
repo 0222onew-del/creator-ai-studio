@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#3182f6" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Creator AI" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>Creator AI Studio</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #131d31;
+      --surface-2: #1b2842;
+      --line: rgba(255, 255, 255, 0.09);
+      --text: #f3f7ff;
+      --muted: #9eb0cc;
+      --accent: #3182f6;
+      --accent-2: #1b64da;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f1f5fc;
+        --surface: #ffffff;
+        --surface-2: #eaf1ff;
+        --line: rgba(15, 35, 70, 0.10);
+        --text: #10203b;
+        --muted: #586c8c;
+        --shadow: 0 8px 24px rgba(16, 32, 59, 0.08);
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      font-size: 15px; line-height: 1.5;
+      min-height: 100dvh;
+    }
+    .app {
+      max-width: 840px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex; flex-direction: column;
+      padding-bottom: calc(74px + env(safe-area-inset-bottom));
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand img { width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0; }
+    .brand h1 { font-size: 17px; margin: 0; font-weight: 800; letter-spacing: -0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .status-pill {
+      font-size: 12px; font-weight: 700;
+      padding: 5px 10px; border-radius: 999px;
+      background: var(--surface-2); color: var(--muted);
+      border: 1px solid var(--line);
+      cursor: pointer; white-space: nowrap;
+    }
+    .status-pill.ok { color: #dcfce7; background: rgba(34,197,94,0.18); border-color: rgba(34,197,94,0.35); }
+    @media (prefers-color-scheme: light) { .status-pill.ok { color: #166534; } }
+
+    main { flex: 1; padding: 14px 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .tab-panel { display: none; flex-direction: column; gap: 14px; animation: fadeUp .22s ease; }
+    .tab-panel.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 15px;
+      box-shadow: var(--shadow);
+    }
+    .card h2 { margin: 0 0 6px; font-size: 16px; font-weight: 800; letter-spacing: -0.2px; }
+    .card p.sub { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+
+    label.field { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); margin: 10px 0 5px; }
+    input[type="text"], input[type="password"], select, textarea {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--line); border-radius: 12px;
+      padding: 11px 12px; font: inherit; font-size: 14.5px;
+      outline: none; transition: border-color .15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { min-height: 88px; resize: vertical; }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 6px 0 10px; }
+    .chip {
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+      padding: 7px 12px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; cursor: pointer; min-height: 36px;
+    }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      width: 100%; min-height: 46px; border: none; border-radius: 13px;
+      font: inherit; font-weight: 800; font-size: 14.5px;
+      cursor: pointer; padding: 0 14px; transition: transform .08s, opacity .15s;
+    }
+    .btn:active { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
+    .btn-soft { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
+    .btn-danger { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+    @media (prefers-color-scheme: light) { .btn-danger { color: #b91c1c; } }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .btn-row .btn { flex: 1; min-width: 130px; min-height: 42px; font-size: 13.5px; }
+
+    /* 6-step autonomous pipeline */
+    .pipeline-steps {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+    }
+    @media (max-width: 520px) { .pipeline-steps { grid-template-columns: repeat(2, 1fr); } }
+    .step-box {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: 12px; padding: 9px 10px;
+      display: flex; flex-direction: column; gap: 2px;
+      transition: all .2s;
+    }
+    .step-box .num { font-size: 11px; font-weight: 800; color: var(--muted); }
+    .step-box .name { font-size: 13px; font-weight: 800; }
+    .step-box .state { font-size: 11.5px; color: var(--muted); }
+    .step-box.running { border-color: var(--accent); background: rgba(49,130,246,0.14); }
+    .step-box.running .state { color: var(--accent); font-weight: 700; }
+    .step-box.done { border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.10); }
+    .step-box.done .state { color: var(--ok); font-weight: 700; }
+    .step-box.error { border-color: rgba(239,68,68,0.5); background: rgba(239,68,68,0.12); }
+    .step-box.error .state { color: var(--danger); font-weight: 700; }
+
+    details.stage-card {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: 12px; overflow: hidden; margin-top: 8px;
+    }
+    details.stage-card summary {
+      padding: 11px 13px; font-weight: 800; font-size: 13.5px;
+      cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center;
+    }
+    details.stage-card summary::-webkit-details-marker { display: none; }
+    details.stage-card .stage-body {
+      padding: 0 13px 13px; white-space: pre-wrap; word-break: break-word;
+      font-size: 13.8px; line-height: 1.6; border-top: 1px solid var(--line); padding-top: 10px;
+    }
+
+    .output {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: 12px; padding: 13px;
+      white-space: pre-wrap; word-break: break-word;
+      font-size: 14px; line-height: 1.62;
+      max-height: 420px; overflow-y: auto; margin-top: 10px;
+    }
+    .empty {
+      font-size: 13.5px; color: var(--muted);
+      padding: 18px 10px; text-align: center;
+      border: 1px dashed var(--line); border-radius: 12px;
+    }
+
+    /* Reports archive */
+    .archive-list { display: flex; flex-direction: column; gap: 9px; margin-top: 8px; }
+    .archive-item {
+      background: var(--bg); border: 1px solid var(--line);
+      border-radius: 12px; padding: 12px; cursor: pointer;
+    }
+    .archive-item:hover { border-color: var(--accent); }
+    .archive-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .archive-title { font-weight: 800; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .archive-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .badge {
+      font-size: 11.5px; font-weight: 700;
+      padding: 3px 8px; border-radius: 999px;
+      background: var(--surface-2); color: var(--accent); white-space: nowrap;
+    }
+    .badge.ok { background: rgba(34,197,94,0.16); color: var(--ok); }
+
+    /* Chat */
+    .chat-box {
+      display: flex; flex-direction: column; gap: 10px;
+      min-height: 240px; max-height: 52dvh; overflow-y: auto; padding: 4px 2px;
+    }
+    .msg {
+      padding: 11px 13px; border-radius: 14px; max-width: 92%;
+      white-space: pre-wrap; word-break: break-word; font-size: 14.5px;
+      border: 1px solid var(--line);
+    }
+    .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-color: transparent; }
+    .msg.assistant { align-self: flex-start; background: var(--surface-2); color: var(--text); }
+    .msg.system { align-self: center; font-size: 12.5px; color: var(--muted); background: transparent; border: none; text-align: center; }
+    .chat-input-bar { display: flex; gap: 8px; align-items: flex-end; }
+    .chat-input-bar textarea { min-height: 46px; max-height: 120px; flex: 1; }
+    .chat-input-bar .btn { width: auto; min-width: 72px; min-height: 46px; }
+
+    .notice {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--text); padding: 11px 13px; border-radius: 12px;
+      font-size: 13px; line-height: 1.5;
+    }
+    .notice b { color: var(--warn); }
+
+    nav.tabs {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: color-mix(in srgb, var(--surface) 94%, transparent);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--line);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      display: flex; justify-content: center;
+    }
+    .tabs-inner {
+      width: 100%; max-width: 840px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--muted);
+      font: inherit; font-size: 11.5px; font-weight: 700;
+      min-height: 52px; border-radius: 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      cursor: pointer;
+    }
+    .tab-btn .ico { font-size: 19px; line-height: 1; }
+    .tab-btn.active { color: var(--accent); background: var(--surface-2); }
+
+    .toast {
+      position: fixed; bottom: calc(82px + env(safe-area-inset-bottom)); left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #0f172a; color: #fff;
+      padding: 10px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: all .2s; z-index: 90;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.35); white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .install-steps { margin: 8px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); }
+    .install-steps li { margin-bottom: 5px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="Creator AI" />
+        <h1>Creator AI Studio</h1>
+      </div>
+      <button type="button" id="apiStatusBtn" class="status-pill" onclick="switchTab('settings')">API 키 필요</button>
+    </header>
+
+    <main>
+      <div id="noKeyBanner" class="notice" style="display:none;">
+        <b>API 키 미설정</b> — OpenAI API 키를 <b>[설정]</b> 탭에 저장하면 6단계 자율 실행 파이프라인이 실제로 작동해요. 예전 대화 없이 완전히 백지 상태에서 시작합니다.
+      </div>
+
+      <!-- 1. 자율 실행 (메인) -->
+      <section id="tab-auto" class="tab-panel active">
+        <div class="card">
+          <h2>자율 창작 자동화 (6단계)</h2>
+          <p class="sub">AI가 스스로 주제를 정하고 → 생각하고 → 아이디어 → 창작(v1) → 자가 점검·개선(v2) → 최종 보고서까지 한 흐름으로 끝냅니다.</p>
+
+          <label class="field">창작 분야</label>
+          <div class="chips" id="autoTypeChips">
+            <button class="chip active" data-type="릴스·쇼츠" onclick="selectAutoType(this)">릴스·쇼츠</button>
+            <button class="chip" data-type="유튜브 롱폼" onclick="selectAutoType(this)">유튜브 롱폼</button>
+            <button class="chip" data-type="음악 창작" onclick="selectAutoType(this)">음악 창작</button>
+            <button class="chip" data-type="썸네일·포스터" onclick="selectAutoType(this)">썸네일·포스터</button>
+          </div>
+
+          <div class="row">
+            <div>
+              <label class="field" for="autoLang">출력 언어</label>
+              <select id="autoLang">
+                <option value="한국어">한국어</option>
+                <option value="영어">영어</option>
+                <option value="한국어 + 영어 병기">한국어 + 영어 병기</option>
+              </select>
+            </div>
+            <div>
+              <label class="field" for="autoGoal">관심 영역 / 힌트 (비워도 AI가 스스로 선정)</label>
+              <input id="autoGoal" type="text" placeholder="비워 두면 AI가 자유롭게 주제 선정" />
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top:12px;">
+            <button id="runAutoBtn" class="btn btn-primary" onclick="runFullAutonomousPipeline()">원클릭 6단계 자율 실행</button>
+            <button id="stopAutoBtn" class="btn btn-danger" style="display:none; flex:0 0 96px;" onclick="stopPipeline()">중단</button>
+          </div>
+
+          <div class="pipeline-steps" id="pipelineSteps">
+            <div class="step-box" data-step="1"><span class="num">STEP 1</span><span class="name">주제 발굴</span><span class="state">대기</span></div>
+            <div class="step-box" data-step="2"><span class="num">STEP 2</span><span class="name">분석·사고</span><span class="state">대기</span></div>
+            <div class="step-box" data-step="3"><span class="num">STEP 3</span><span class="name">아이디어</span><span class="state">대기</span></div>
+            <div class="step-box" data-step="4"><span class="num">STEP 4</span><span class="name">창작 (v1)</span><span class="state">대기</span></div>
+            <div class="step-box" data-step="5"><span class="num">STEP 5</span><span class="name">점검·개선 (v2)</span><span class="state">대기</span></div>
+            <div class="step-box" data-step="6"><span class="num">STEP 6</span><span class="name">최종 보고</span><span class="state">대기</span></div>
+          </div>
+
+          <div id="pipelineResults"></div>
+
+          <div id="pipelineActions" class="btn-row" style="display:none;">
+            <button class="btn btn-soft" onclick="copyText(lastReportText)">최종 보고서 복사</button>
+            <button class="btn btn-soft" onclick="copyText(lastImprovedText)">개선본(v2) 복사</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 창작 도구 (수동 단발 + 자가 회고) -->
+      <section id="tab-tools" class="tab-panel">
+        <div class="card">
+          <h2>수동 창작 · 개선 도구</h2>
+          <p class="sub">직접 정한 주제나 기존 결과물을 넣고 개별 작업(기획 / 가사 / 자가 회고 / 개선안)만 빠르게 돌립니다.</p>
+
+          <label class="field" for="toolInput">주제 또는 기존 결과물</label>
+          <textarea id="toolInput" style="min-height:120px;" placeholder="새 주제를 적거나, 기존 대본·가사·기획안을 붙여 넣으세요."></textarea>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="runTool('create')">대본·가사 바로 창작</button>
+            <button class="btn btn-soft" onclick="runTool('improve')">약점 찾아 개선본(v2)</button>
+            <button class="btn btn-soft" onclick="runTool('ideas')">후속 아이디어 5개</button>
+          </div>
+
+          <div id="toolOutputWrap" style="display:none;">
+            <div id="toolOutput" class="output"></div>
+            <div class="btn-row">
+              <button class="btn btn-soft" onclick="copyText(lastToolText)">결과 복사</button>
+              <button class="btn btn-soft" onclick="saveToolToReports()">보고함에 저장</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>보조 챗봇 (백지 상태)</h2>
+          <p class="sub">자동화 결과에 대해 바로 질문하거나 수정 지시를 내릴 수 있어요.</p>
+          <div id="chatBox" class="chat-box"></div>
+          <div class="chat-input-bar" style="margin-top:10px;">
+            <textarea id="chatInput" placeholder="질문이나 수정 요청 입력"></textarea>
+            <button id="chatSendBtn" class="btn btn-primary" onclick="sendChat()">보내기</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-soft" onclick="copyLastChat()">마지막 답변 복사</button>
+            <button class="btn btn-soft" onclick="clearChat()">대화 초기화</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 보고함 -->
+      <section id="tab-reports" class="tab-panel">
+        <div class="card">
+          <h2>자율 실행 보고함</h2>
+          <p class="sub">지금까지 AI가 스스로 완료한 6단계 결과물과 보고서가 자동 저장됩니다. 항목을 누르면 상세 내용을 펼쳐 봅니다.</p>
+          <div id="reportsList" class="archive-list"></div>
+        </div>
+        <div id="reportDetailCard" class="card" style="display:none;">
+          <h2 id="reportDetailTitle">보고서 상세</h2>
+          <p class="sub" id="reportDetailMeta"></p>
+          <div id="reportDetailBody"></div>
+          <div class="btn-row">
+            <button class="btn btn-soft" onclick="copyText(activeReportCopy)">전체 보고서 복사</button>
+            <button class="btn btn-danger" onclick="deleteActiveReport()">이 기록 삭제</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 설정 -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="card">
+          <h2>OpenAI API 설정</h2>
+          <p class="sub">키와 모든 기록은 이 기기 브라우저(`localStorage`)에만 저장됩니다. 예전 ChatGPT 대화는 불러오지 않습니다.</p>
+
+          <label class="field" for="apiKeyInput">OpenAI API Key</label>
+          <input id="apiKeyInput" type="password" placeholder="sk-..." autocomplete="off" />
+
+          <div class="row">
+            <div>
+              <label class="field" for="modelSelect">모델 선택</label>
+              <select id="modelSelect">
+                <option value="gpt-4o-mini">gpt-4o-mini (가성비 추천)</option>
+                <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+                <option value="gpt-4o">gpt-4o (고품질)</option>
+                <option value="custom">직접 입력</option>
+              </select>
+            </div>
+            <div>
+              <label class="field" for="customModelInput">직접 입력 모델명</label>
+              <input id="customModelInput" type="text" placeholder="직접 입력 선택 시 사용" />
+            </div>
+          </div>
+
+          <label class="field" for="sysPromptInput">AI 기본 역할 지침</label>
+          <textarea id="sysPromptInput"></textarea>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="saveSettings()">설정 저장</button>
+            <button class="btn btn-soft" onclick="testConnection()">연결 테스트</button>
+            <button class="btn btn-danger" onclick="clearApiKey()">키 삭제</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>안드로이드 홈 화면에 추가</h2>
+          <p class="sub">HTTPS 주소(GitHub Pages 등)에서 열어야 앱 아이콘 설치가 활성화됩니다.</p>
+          <ol class="install-steps">
+            <li>압축 푼 폴더를 GitHub 저장소에 올리고 <b>Settings → Pages</b>로 배포합니다.</li>
+            <li>안드로이드 <b>크롬</b>으로 배포된 주소를 엽니다.</li>
+            <li>오른쪽 위 <b>⋮ 메뉴 → 홈 화면에 추가(앱 설치)</b>를 누릅니다.</li>
+          </ol>
+          <button id="installPwaBtn" class="btn btn-soft" style="margin-top:10px; display:none;" onclick="promptInstall()">홈 화면에 바로 추가</button>
+        </div>
+
+        <div class="card">
+          <h2>백업 · 초기화</h2>
+          <div class="btn-row">
+            <button class="btn btn-soft" onclick="exportData()">보고함 JSON 내보내기</button>
+            <button class="btn btn-danger" onclick="wipeAllData()">모든 기록 완전 삭제</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tabs">
+      <div class="tabs-inner">
+        <button class="tab-btn active" data-tab="auto" onclick="switchTab('auto')"><span class="ico">🤖</span>자율 실행</button>
+        <button class="tab-btn" data-tab="tools" onclick="switchTab('tools')"><span class="ico">🛠️</span>창작·챗봇</button>
+        <button class="tab-btn" data-tab="reports" onclick="switchTab('reports')"><span class="ico">📋</span>보고함</button>
+        <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')"><span class="ico">⚙️</span>설정</button>
+      </div>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const LS = {
+      key: 'cai_v2_openai_key',
+      model: 'cai_v2_model',
+      customModel: 'cai_v2_custom_model',
+      sys: 'cai_v2_sys_prompt',
+      reports: 'cai_v2_reports',
+      chat: 'cai_v2_chat'
+    };
+    const DEFAULT_SYS = '너는 스스로 주제를 발굴하고, 분석·사고하며, 아이디어를 도출하고, 창작물(유튜브/릴스/음악/썸네일)을 만든 뒤, 자신의 결과물을 냉정하게 비평·개선하고 최종 보고서까지 작성하는 자율형 크리에이터 AI 에이전트다. 과장이나 뻔한 인사말을 빼고 바로 쓸 수 있는 구체적 결과물만 작성한다.';
+
+    let autoType = '릴스·쇼츠';
+    let abortFlag = false;
+    let lastReportText = '';
+    let lastImprovedText = '';
+    let lastToolText = '';
+    let activeReportId = null;
+    let activeReportCopy = '';
+    let deferredInstallPrompt = null;
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+    function getKey() { return (localStorage.getItem(LS.key) || '').trim(); }
+    function getModel() {
+      const m = localStorage.getItem(LS.model) || 'gpt-4o-mini';
+      return m === 'custom' ? (localStorage.getItem(LS.customModel) || 'gpt-4o-mini').trim() : m;
+    }
+    function getSys() { return (localStorage.getItem(LS.sys) || DEFAULT_SYS).trim(); }
+
+    function updateStatus() {
+      const pill = document.getElementById('apiStatusBtn');
+      const banner = document.getElementById('noKeyBanner');
+      if (getKey()) {
+        pill.textContent = getModel();
+        pill.classList.add('ok');
+        banner.style.display = 'none';
+      } else {
+        pill.textContent = 'API 키 필요';
+        pill.classList.remove('ok');
+        banner.style.display = 'block';
+      }
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelector(`.tab-btn[data-tab="${name}"]`).classList.add('active');
+      if (name === 'reports') renderReports();
+    }
+
+    function selectAutoType(btn) {
+      document.querySelectorAll('#autoTypeChips .chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      autoType = btn.dataset.type;
+    }
+
+    async function callOpenAI(messages, temperature = 0.75) {
+      const key = getKey();
+      if (!key) {
+        switchTab('settings');
+        throw new Error('먼저 [설정] 탭에 OpenAI API 키를 입력해 주세요.');
+      }
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + key
+        },
+        body: JSON.stringify({ model: getModel(), messages, temperature })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status} 오류`);
+      return data?.choices?.[0]?.message?.content?.trim() || '';
+    }
+
+    function setStep(num, state, label) {
+      const el = document.querySelector(`.step-box[data-step="${num}"]`);
+      el.classList.remove('running', 'done', 'error');
+      if (state) el.classList.add(state);
+      el.querySelector('.state').textContent = label;
+    }
+    function resetSteps() {
+      for (let i = 1; i <= 6; i++) setStep(i, '', '대기');
+      document.getElementById('pipelineResults').innerHTML = '';
+      document.getElementById('pipelineActions').style.display = 'none';
+    }
+    function appendStageCard(title, text, open = false) {
+      const wrap = document.getElementById('pipelineResults');
+      const d = document.createElement('details');
+      d.className = 'stage-card';
+      if (open) d.open = true;
+      const s = document.createElement('summary');
+      s.innerHTML = `<span>${title}</span><span>열기/닫기</span>`;
+      const b = document.createElement('div');
+      b.className = 'stage-body';
+      b.textContent = text;
+      d.appendChild(s);
+      d.appendChild(b);
+      wrap.appendChild(d);
+    }
+
+    function stopPipeline() {
+      abortFlag = true;
+      toast('현재 단계 이후 중단할게요.');
+    }
+
+    async function runFullAutonomousPipeline() {
+      if (!getKey()) { switchTab('settings'); return toast('OpenAI API 키를 먼저 저장해 주세요.'); }
+      abortFlag = false;
+      resetSteps();
+      const runBtn = document.getElementById('runAutoBtn');
+      const stopBtn = document.getElementById('stopAutoBtn');
+      runBtn.disabled = true; runBtn.textContent = '자율 실행 중...';
+      stopBtn.style.display = 'inline-flex';
+
+      const lang = document.getElementById('autoLang').value;
+      const hint = document.getElementById('autoGoal').value.trim();
+      const recentTitles = loadReports().slice(0, 6).map(r => r.topic).join(' / ');
+      const stages = {};
+
+      try {
+        // STEP 1: 주제 발굴
+        setStep(1, 'running', '발굴 중');
+        stages.topic = await callOpenAI([
+          { role: 'system', content: getSys() },
+          { role: 'user', content: `창작 분야: [${autoType}] / 언어: [${lang}]
+사용자 힌트: ${hint || '없음 (스스로 가장 잘될 주제 선정)'}
+최근 이미 다룬 주제(중복 금지): ${recentTitles || '없음'}
+
+오늘 직접 만들 가장 경쟁력 있는 신규 주제 딱 1개를 스스로 정하고 아래 형식으로 답해 줘:
+- 선정 주제: (한 줄 제목)
+- 선정 이유: (타깃·호기심·공유 포인트 2줄)
+- 보조 후보 2개: (짧게)` }
+        ], 0.9);
+        setStep(1, 'done', '완료');
+        appendStageCard('STEP 1 · 주제 발굴', stages.topic, false);
+        if (abortFlag) throw new Error('사용자 중단');
+
+        // STEP 2: 분석·사고
+        setStep(2, 'running', '생각 중');
+        stages.think = await callOpenAI([
+          { role: 'system', content: getSys() },
+          { role: 'user', content: `선정된 주제에 대해 스스로 깊이 생각해 줘.
+${stages.topic}
+
+출력 항목:
+1) 핵심 시청자/청취자가 지금 겪는 불편이나 궁금증
+2) 사람들이 처음 2초 만에 스크롤을 멈추는 심리 트리거
+3) 흔한 뻔한 접근 vs 우리가 취할 차별화 각도` }
+        ], 0.75);
+        setStep(2, 'done', '완료');
+        appendStageCard('STEP 2 · 분석·사고', stages.think, false);
+        if (abortFlag) throw new Error('사용자 중단');
+
+        // STEP 3: 아이디어 도출
+        setStep(3, 'running', '기획 중');
+        stages.idea = await callOpenAI([
+          { role: 'system', content: getSys() },
+          { role: 'user', content: `주제와 분석을 바탕으로 [${autoType}] 제작 아이디어 3안을 내고, 그중 가장 성과가 좋을 1안을 스스로 확정해 줘.
+[주제] ${stages.topic}
+[분석] ${stages.think}
+
+출력: 아이디어 3안(한 줄씩) + 최종 채택 1안 및 채택 이유 + 오프닝 2초 후킹 문장.` }
+        ], 0.8);
+        setStep(3, 'done', '완료');
+        appendStageCard('STEP 3 · 아이디어 기획', stages.idea, false);
+        if (abortFlag) throw new Error('사용자 중단');
+
+        // STEP 4: 창작 (v1)
+        setStep(4, 'running', '창작 중');
+        stages.draft = await callOpenAI([
+          { role: 'system', content: getSys() },
+          { role: 'user', content: `확정된 아이디어로 실제 바로 제작 가능한 [${autoType}] 초안(v1)을 [${lang}]로 완성해 줘.
+[채택 아이디어]
+${stages.idea}
+
+분야에 맞게 작성:
+- 릴스·쇼츠 / 유튜브 롱폼: 제목·썸네일 카피, 구간별 대본, 화면·연출 지시, 설명란·해시태그
+- 음악 창작: 곡 제목, 분위기/BPM/Suno 스타일 프롬프트, 전체 가사, 코드 진행 아이디어
+- 썸네일·포스터: 대형 문구 카피, 이미지 생성 프롬프트(영어), 색감·구도 포인트` }
+        ], 0.75);
+        setStep(4, 'done', '완료');
+        appendStageCard('STEP 4 · 창작 초안 (v1)', stages.draft, false);
+        if (abortFlag) throw new Error('사용자 중단');
+
+        // STEP 5: 자가 점검 & 개선본 (v2)
+        setStep(5, 'running', '개선 중');
+        stages.improve = await callOpenAI([
+          { role: 'system', content: getSys() },
+          { role: 'user', content: `방금 네가 직접 만든 아래 초안(v1)을 냉정한 PD 시선으로 점검하고, 약점을 모두 고친 **개선본(v2)**을 써 줘.
+[초안 v1]
+${stages.draft}
+
+출력 형식:
+1) v1 점수 (후킹력/유지력/공유성/차별성, 각 10점 만점)
+2) 고쳐야 할 핵심 약점 3가지
+3) 약점을 직접 반영한 최종 개선본(v2) 전체` }
+        ], 0.65);
+        setStep(5, 'done', '완료');
+        appendStageCard('STEP 5 · 자가 점검 · 개선본 (v2)', stages.improve, true);
+        if (abortFlag) throw new Error('사용자 중단');
+
+        // STEP 6: 최종 보고서
+        setStep(6, 'running', '보고 중');
+        stages.report = await callOpenAI([
+          { role: 'system', content: getSys() },
+          { role: 'user', content: `사용자에게 제출할 최종 완료 보고서를 아주 간결하고 핵심만 담아 작성해 줘.
+- 분야: ${autoType} / 언어: ${lang}
+- 주제: ${stages.topic}
+- v1→v2 핵심 개선 내용: ${stages.improve.slice(0, 1400)}
+
+포함 항목:
+1) 오늘 자율 실행 요약 (3줄)
+2) v1 대비 v2에서 좋아진 점
+3) 지금 바로 실행할 다음 행동 3단계
+4) 이 결과물 다음 편으로 이어갈 후속 주제 2개` }
+        ], 0.55);
+        setStep(6, 'done', '완료');
+        appendStageCard('STEP 6 · 최종 보고서', stages.report, true);
+
+        lastReportText = stages.report;
+        lastImprovedText = stages.improve;
+        document.getElementById('pipelineActions').style.display = 'flex';
+
+        const topicLine = (stages.topic.split('\n')[0] || autoType).replace(/^[-*]\s*선정 주제:\s*/, '').slice(0, 48);
+        saveReport({
+          id: 'rep_' + Date.now(),
+          type: autoType,
+          lang,
+          topic: topicLine,
+          createdAt: new Date().toLocaleString('ko-KR'),
+          stages
+        });
+        toast('6단계 자율 실행 & 보고서 저장 완료!');
+      } catch (err) {
+        const runningBox = document.querySelector('.step-box.running');
+        if (runningBox) setStep(runningBox.dataset.step, 'error', err.message === '사용자 중단' ? '중단됨' : '오류');
+        toast(err.message === '사용자 중단' ? '실행을 중단했어요.' : '오류: ' + err.message);
+      } finally {
+        runBtn.disabled = false; runBtn.textContent = '원클릭 6단계 자율 실행';
+        stopBtn.style.display = 'none';
+      }
+    }
+
+    // Manual Tools
+    async function runTool(mode) {
+      const text = document.getElementById('toolInput').value.trim();
+      if (!text) return toast('주제나 기존 결과물을 입력해 주세요.');
+      const wrap = document.getElementById('toolOutputWrap');
+      const out = document.getElementById('toolOutput');
+      out.textContent = '처리 중...';
+      wrap.style.display = 'block';
+
+      let prompt = '';
+      if (mode === 'create') prompt = `아래 주제로 바로 쓸 수 있는 창작 결과물(제목·후킹·본편 대본/가사·설명란)을 작성해 줘:\n${text}`;
+      else if (mode === 'improve') prompt = `아래 결과물의 약점 3가지를 점수(10점 만점)와 함께 짚고, 약점을 반영한 개선본(v2)을 완성해 줘:\n${text}`;
+      else prompt = `아래 내용과 관련해서 다음에 조회수/반응이 잘 나올 만한 신규 아이디어 5가지(제목·이유·초반 후킹)를 제안해 줘:\n${text}`;
+
+      try {
+        const res = await callOpenAI([{ role: 'system', content: getSys() }, { role: 'user', content: prompt }], 0.75);
+        lastToolText = res;
+        out.textContent = res;
+      } catch (err) {
+        out.textContent = '오류: ' + err.message;
+      }
+    }
+
+    function saveToolToReports() {
+      if (!lastToolText) return;
+      saveReport({
+        id: 'tool_' + Date.now(),
+        type: '수동 도구',
+        lang: '-',
+        topic: (document.getElementById('toolInput').value.trim().slice(0, 36) || '수동 창작 결과'),
+        createdAt: new Date().toLocaleString('ko-KR'),
+        stages: { report: lastToolText }
+      });
+      toast('보고함에 저장했어요!');
+    }
+
+    // Reports archive
+    function loadReports() { try { return JSON.parse(localStorage.getItem(LS.reports) || '[]'); } catch { return []; } }
+    function saveReport(rep) {
+      const list = loadReports();
+      list.unshift(rep);
+      localStorage.setItem(LS.reports, JSON.stringify(list.slice(0, 50)));
+    }
+    function renderReports() {
+      const list = loadReports();
+      const wrap = document.getElementById('reportsList');
+      if (!list.length) {
+        wrap.innerHTML = '<div class="empty">아직 보고서가 없어요. [자율 실행]에서 첫 6단계 파이프라인을 돌려 보세요.</div>';
+        document.getElementById('reportDetailCard').style.display = 'none';
+        return;
+      }
+      wrap.innerHTML = '';
+      list.forEach(item => {
+        const el = document.createElement('div');
+        el.className = 'archive-item';
+        el.onclick = () => openReport(item);
+        el.innerHTML = `
+          <div class="archive-top">
+            <div class="archive-title"></div>
+            <span class="badge ${item.stages?.improve ? 'ok' : ''}">${item.type}</span>
+          </div>
+          <div class="archive-meta">${item.createdAt}</div>
+        `;
+        el.querySelector('.archive-title').textContent = item.topic;
+        wrap.appendChild(el);
+      });
+    }
+    function openReport(item) {
+      activeReportId = item.id;
+      document.getElementById('reportDetailCard').style.display = 'block';
+      document.getElementById('reportDetailTitle').textContent = item.topic;
+      document.getElementById('reportDetailMeta').textContent = `${item.type} · ${item.createdAt}`;
+      const body = document.getElementById('reportDetailBody');
+      body.innerHTML = '';
+      const labels = [
+        ['report', '최종 보고서'],
+        ['improve', '자가 점검 · 개선본 (v2)'],
+        ['draft', '창작 초안 (v1)'],
+        ['idea', '아이디어 기획'],
+        ['think', '분석·사고'],
+        ['topic', '주제 발굴']
+      ];
+      let copyParts = [];
+      labels.forEach(([k, name]) => {
+        if (!item.stages?.[k]) return;
+        const d = document.createElement('details');
+        d.className = 'stage-card';
+        d.open = (k === 'report');
+        d.innerHTML = `<summary><span>${name}</span><span>열기/닫기</span></summary><div class="stage-body"></div>`;
+        d.querySelector('.stage-body').textContent = item.stages[k];
+        body.appendChild(d);
+        copyParts.push(`[${name}]\n${item.stages[k]}`);
+      });
+      activeReportCopy = copyParts.join('\n\n');
+      document.getElementById('reportDetailCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function deleteActiveReport() {
+      if (!activeReportId) return;
+      const next = loadReports().filter(r => r.id !== activeReportId);
+      localStorage.setItem(LS.reports, JSON.stringify(next));
+      activeReportId = null;
+      document.getElementById('reportDetailCard').style.display = 'none';
+      renderReports();
+      toast('선택한 보고서를 삭제했어요.');
+    }
+
+    // Chat (blank slate)
+    function loadChat() { try { return JSON.parse(localStorage.getItem(LS.chat) || '[]'); } catch { return []; } }
+    function saveChat(list) { localStorage.setItem(LS.chat, JSON.stringify(list.slice(-30))); }
+    function renderChat() {
+      const box = document.getElementById('chatBox');
+      const list = loadChat();
+      box.innerHTML = '';
+      if (!list.length) {
+        const d = document.createElement('div');
+        d.className = 'msg system';
+        d.textContent = '예전 대화 기록 없는 새 작업공간입니다.';
+        box.appendChild(d);
+        return;
+      }
+      list.forEach(m => {
+        const d = document.createElement('div');
+        d.className = 'msg ' + (m.role === 'user' ? 'user' : 'assistant');
+        d.textContent = m.content;
+        box.appendChild(d);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+    async function sendChat() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      const btn = document.getElementById('chatSendBtn');
+      const list = loadChat();
+      list.push({ role: 'user', content: text });
+      saveChat(list);
+      input.value = '';
+      renderChat();
+      btn.disabled = true; btn.textContent = '응답중';
+      try {
+        const reply = await callOpenAI([{ role: 'system', content: getSys() }, ...list.slice(-12)], 0.75);
+        list.push({ role: 'assistant', content: reply });
+      } catch (err) {
+        list.push({ role: 'assistant', content: '오류: ' + err.message });
+      } finally {
+        saveChat(list);
+        renderChat();
+        btn.disabled = false; btn.textContent = '보내기';
+      }
+    }
+    function copyLastChat() {
+      const arr = loadChat().filter(m => m.role === 'assistant');
+      if (!arr.length) return toast('복사할 답변이 없어요.');
+      copyText(arr[arr.length - 1].content);
+    }
+    function clearChat() {
+      localStorage.removeItem(LS.chat);
+      renderChat();
+      toast('대화를 비웠어요.');
+    }
+
+    // Settings
+    function loadSettingsUI() {
+      document.getElementById('apiKeyInput').value = getKey();
+      document.getElementById('modelSelect').value = localStorage.getItem(LS.model) || 'gpt-4o-mini';
+      document.getElementById('customModelInput').value = localStorage.getItem(LS.customModel) || '';
+      document.getElementById('sysPromptInput').value = getSys();
+      updateStatus();
+    }
+    function saveSettings() {
+      localStorage.setItem(LS.key, document.getElementById('apiKeyInput').value.trim());
+      localStorage.setItem(LS.model, document.getElementById('modelSelect').value);
+      localStorage.setItem(LS.customModel, document.getElementById('customModelInput').value.trim());
+      localStorage.setItem(LS.sys, document.getElementById('sysPromptInput').value.trim() || DEFAULT_SYS);
+      updateStatus();
+      toast('설정을 저장했어요!');
+    }
+    async function testConnection() {
+      saveSettings();
+      try {
+        const r = await callOpenAI([{ role: 'user', content: '연결 확인입니다. OK 한 단어만 답하세요.' }], 0);
+        toast('연결 성공: ' + r);
+      } catch (err) { toast('연결 실패: ' + err.message); }
+    }
+    function clearApiKey() {
+      localStorage.removeItem(LS.key);
+      document.getElementById('apiKeyInput').value = '';
+      updateStatus();
+      toast('API 키를 삭제했어요.');
+    }
+    function exportData() {
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), reports: loadReports(), chat: loadChat() }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'creator-ai-studio-reports.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('백업 파일을 저장했어요.');
+    }
+    function wipeAllData() {
+      localStorage.removeItem(LS.reports);
+      localStorage.removeItem(LS.chat);
+      renderReports();
+      renderChat();
+      toast('모든 기록을 완전 삭제했어요.');
+    }
+    function copyText(text) {
+      if (!text) return toast('복사할 내용이 없어요.');
+      navigator.clipboard?.writeText(text)
+        .then(() => toast('복사했어요!'))
+        .catch(() => toast('직접 선택해서 복사해 주세요.'));
+    }
+
+    // PWA install
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('installPwaBtn').style.display = 'inline-flex';
+    });
+    async function promptInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('installPwaBtn').style.display = 'none';
+    }
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+
+    loadSettingsUI();
+    renderChat();
+    renderReports();
+  </script>
+</body>
+</html>
